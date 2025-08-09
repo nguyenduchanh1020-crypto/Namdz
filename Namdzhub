@@ -1,0 +1,244 @@
+local CoreGui = game:GetService("CoreGui")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+-- Xóa GUI cũ nếu có
+if CoreGui:FindFirstChild("SpeedFlyGui") then
+    CoreGui:FindFirstChild("SpeedFlyGui"):Destroy()
+end
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local root = char:WaitForChild("HumanoidRootPart")
+
+-- GUI Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SpeedFlyGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = CoreGui
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 340, 0, 480)  -- Tăng chiều cao Frame cho đủ chỗ thêm nút mới
+Frame.Position = UDim2.new(0.5, -170, 0.5, -240)
+Frame.BackgroundColor3 = Color3.new(0, 0, 0)
+Frame.BackgroundTransparency = 0.4
+Frame.Visible = false
+
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Text = "Speed / Fly / Jump / No‑Clip by namdeptrai"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 24
+
+local function createButton(parent, posY, text)
+    local btn = Instance.new("TextButton", parent)
+    btn.Size = UDim2.new(0, 140, 0, 40)
+    btn.Position = UDim2.new(0.5, -70, 0, posY)
+    btn.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 20
+    btn.Text = text
+    return btn
+end
+
+local function createNumberInput(parent, posY, initialValue, labelText, minVal, maxVal)
+    local lbl = Instance.new("TextLabel", parent)
+    lbl.Size = UDim2.new(1, -120, 0, 30)
+    lbl.Position = UDim2.new(0, 10, 0, posY)
+    lbl.BackgroundTransparency = 1
+    lbl.TextColor3 = Color3.new(1, 1, 1)
+    lbl.Font = Enum.Font.SourceSans
+    lbl.TextSize = 18
+    lbl.Text = labelText
+
+    local inputBox = Instance.new("TextBox", parent)
+    inputBox.Size = UDim2.new(0, 100, 0, 30)
+    inputBox.Position = UDim2.new(1, -110, 0, posY)
+    inputBox.Text = tostring(initialValue)
+    inputBox.ClearTextOnFocus = false
+    inputBox.TextColor3 = Color3.new(1, 1, 1)
+    inputBox.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+    inputBox.Font = Enum.Font.SourceSansBold
+    inputBox.TextSize = 18
+    inputBox.PlaceholderText = tostring(minVal) .. " - " .. tostring(maxVal)
+
+    return lbl, inputBox, minVal, maxVal
+end
+
+-- Speed
+local toggleSpeedBtn = createButton(Frame, 60, "Speed OFF")
+local speedLabel, speedInput, speedMin, speedMax = createNumberInput(Frame, 110, 16, "Run Speed:", 16, 100)
+
+-- Fly
+local toggleFlyBtn = createButton(Frame, 180, "Fly OFF")
+local flyLabel, flyInput, flyMin, flyMax = createNumberInput(Frame, 230, 25, "Fly Speed:", 1, 100)
+
+-- High Jump
+local toggleJumpBtn = createButton(Frame, 300, "High Jump OFF")
+local jumpLabel, jumpInput, jumpMin, jumpMax = createNumberInput(Frame, 350, 50, "Jump Power:", 50, 200)
+
+-- No‑Clip
+local toggleNoclipBtn = createButton(Frame, 420, "No‑Clip OFF")
+
+local openMenuBtn = Instance.new("TextButton", ScreenGui)
+openMenuBtn.Size = UDim2.new(0, 100, 0, 30)
+openMenuBtn.Position = UDim2.new(0, 10, 0, 10)
+openMenuBtn.Text = "Menu"
+openMenuBtn.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+openMenuBtn.TextColor3 = Color3.new(1, 1, 1)
+openMenuBtn.Font = Enum.Font.SourceSansBold
+openMenuBtn.TextSize = 20
+
+local speedOn, flying, jumpOn, noclipOn = false, false, false, false
+local runSpeed, flySpeed, jumpPower = 16, 25, 50
+local bodyVelocity
+local noclipConnection
+
+openMenuBtn.MouseButton1Click:Connect(function()
+    Frame.Visible = not Frame.Visible
+end)
+
+-- Speed toggle
+toggleSpeedBtn.MouseButton1Click:Connect(function()
+    speedOn = not speedOn
+    toggleSpeedBtn.Text = speedOn and "Speed ON" or "Speed OFF"
+    hum.WalkSpeed = speedOn and runSpeed or 16
+end)
+
+-- Fly toggle
+toggleFlyBtn.MouseButton1Click:Connect(function()
+    flying = not flying
+    toggleFlyBtn.Text = flying and "Fly ON" or "Fly OFF"
+    if flying then
+        bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+        bodyVelocity.Velocity = Vector3.zero
+        bodyVelocity.Parent = root
+        hum.PlatformStand = true
+    else
+        if bodyVelocity then bodyVelocity:Destroy(); bodyVelocity = nil end
+        hum.PlatformStand = false
+    end
+end)
+
+-- Jump toggle
+toggleJumpBtn.MouseButton1Click:Connect(function()
+    jumpOn = not jumpOn
+    toggleJumpBtn.Text = jumpOn and "High Jump ON" or "High Jump OFF"
+    hum.JumpPower = jumpOn and jumpPower or 50
+end)
+
+-- No‑Clip toggle
+toggleNoclipBtn.MouseButton1Click:Connect(function()
+    noclipOn = not noclipOn
+    toggleNoclipBtn.Text = noclipOn and "No‑Clip ON" or "No‑Clip OFF"
+    if noclipOn then
+        noclipConnection = RunService.Stepped:Connect(function()
+            if player.Character then
+                for _, part in pairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+        if player.Character then
+            for _, part in pairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+        end
+    end
+end)
+
+-- Inputs handling
+speedInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        local val = tonumber(speedInput.Text)
+        if val then
+            val = math.clamp(val, speedMin, speedMax)
+            runSpeed = val
+            speedInput.Text = tostring(val)
+            if speedOn then hum.WalkSpeed = runSpeed end
+        else
+            speedInput.Text = tostring(runSpeed)
+        end
+    end
+end)
+
+flyInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        local val = tonumber(flyInput.Text)
+        if val then
+            val = math.clamp(val, flyMin, flyMax)
+            flySpeed = val
+            flyInput.Text = tostring(val)
+        else
+            flyInput.Text = tostring(flySpeed)
+        end
+    end
+end)
+
+jumpInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        local val = tonumber(jumpInput.Text)
+        if val then
+            val = math.clamp(val, jumpMin, jumpMax)
+            jumpPower = val
+            jumpInput.Text = tostring(val)
+            if jumpOn then hum.JumpPower = jumpPower end
+        else
+            jumpInput.Text = tostring(jumpPower)
+        end
+    end
+end)
+
+-- Movement controls for flying
+local keys = {
+    [Enum.KeyCode.W] = false,
+    [Enum.KeyCode.A] = false,
+    [Enum.KeyCode.S] = false,
+    [Enum.KeyCode.D] = false,
+    [Enum.KeyCode.Space] = false,
+    [Enum.KeyCode.LeftShift] = false,
+}
+
+UIS.InputBegan:Connect(function(input, processed)
+    if not processed and keys[input.KeyCode] ~= nil then
+        keys[input.KeyCode] = true
+    end
+end)
+
+UIS.InputEnded:Connect(function(input, processed)
+    if not processed and keys[input.KeyCode] ~= nil then
+        keys[input.KeyCode] = false
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    if flying and bodyVelocity then
+        local cam = workspace.CurrentCamera
+        local dir = Vector3.zero
+        if keys[Enum.KeyCode.W] then dir += cam.CFrame.LookVector end
+        if keys[Enum.KeyCode.S] then dir -= cam.CFrame.LookVector end
+        if keys[Enum.KeyCode.A] then dir -= cam.CFrame.RightVector end
+        if keys[Enum.KeyCode.D] then dir += cam.CFrame.RightVector end
+        if keys[Enum.KeyCode.Space] then dir += Vector3.new(0, 1, 0) end
+        if keys[Enum.KeyCode.LeftShift] then dir -= Vector3.new(0, 1, 0) end
+
+        dir = dir.Unit
+        if dir ~= dir then dir = Vector3.zero end
+
+        bodyVelocity.Velocity = dir * flySpeed
+    else
+        if bodyVelocity then bodyVelocity.Velocity = Vector3.zero end
+    end
+end)
